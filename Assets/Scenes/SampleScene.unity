@@ -4561,6 +4561,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PerkSystem
   perksUI: {fileID: 284541878}
+  inventorySystem: {fileID: 475780413}
+  maxSoulSlots: 3
 --- !u!1 &1589993111
 GameObject:
   m_ObjectHideFlags: 0
