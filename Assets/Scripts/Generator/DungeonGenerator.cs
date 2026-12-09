@@ -131,7 +131,7 @@ public class DungeonGenerator : MonoBehaviour
             if (room == floor.EntranceRoom || room == farthestRoom)
                 continue;
 
-            room.SetRoomType(GetRandomRoomType());
+            room.SetRoomType(GetRandomRoomType(floorData));
         }
     }
 

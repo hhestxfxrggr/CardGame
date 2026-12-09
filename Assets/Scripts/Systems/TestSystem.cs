@@ -3,11 +3,14 @@ using System.Collections.Generic;
 
 public class TestSystem : MonoBehaviour
 {
-    [SerializeField] private List<CardData> deckData;
-    [SerializeField] private CardSystem cardSystem;
+    [SerializeField] private DungeonGenerator dungeonGenerator;
+    [SerializeField] private DungeonSystem dungeonSystem;
+
     private void Start()
     {
-        cardSystem.Setup(deckData);
+        Dungeon dungeon = dungeonGenerator.Generate();
+
+        dungeonSystem.Setup(dungeon);
     }
 
 }
