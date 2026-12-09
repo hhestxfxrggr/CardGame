@@ -29,8 +29,8 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 804810365965442184}
   - {fileID: 8883289117847436715}
+  - {fileID: 804810365965442184}
   - {fileID: 4055688428754775179}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -54,9 +54,9 @@ MonoBehaviour:
   roomTypeText: {fileID: 6430649280966942123}
   background: {fileID: 7354715749779260557}
   button: {fileID: 4783165771176357084}
-  currentColor: {r: 0, g: 1, b: 0.0027880669, a: 0}
-  visitedColor: {r: 1, g: 0.9864793, b: 0, a: 0}
-  defaultColor: {r: 0.5188679, g: 0, b: 0, a: 0}
+  currentColor: {r: 0, g: 1, b: 0.0027880669, a: 1}
+  visitedColor: {r: 1, g: 0.9864793, b: 0, a: 1}
+  defaultColor: {r: 0.5188679, g: 0, b: 0, a: 1}
 --- !u!1 &380180626823823103
 GameObject:
   m_ObjectHideFlags: 0
@@ -227,7 +227,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
