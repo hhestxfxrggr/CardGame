@@ -29,27 +29,32 @@ public class DungeonRoomUI : MonoBehaviour
         Room = room;
         this.onClick = onClick;
 
-        roomTypeText.text = room.RoomType.ToString();
+        roomTypeText.color = Color.white;
+        roomTypeText.raycastTarget = false;
+        roomTypeText.enableAutoSizing = true;
+        roomTypeText.fontSizeMin = 7f;
+        roomTypeText.fontSizeMax = 18f;
+
+        RectTransform label = roomTypeText.rectTransform;
+        label.anchorMin = Vector2.zero;
+        label.anchorMax = Vector2.one;
+        label.offsetMin = new Vector2(2f, 2f);
+        label.offsetMax = new Vector2(-2f, -2f);
     }
 
     public void UpdateRoom(bool isCurrent, bool canMove)
     {
-        gameObject.SetActive(Room.IsDiscovered);
-
-        button.interactable = canMove && !isCurrent;
+        roomTypeText.text = Room.IsDiscovered ? Room.RoomType.ToString() : "?";
+        button.interactable = canMove;
 
         if (isCurrent)
-        {
             background.color = currentColor;
-        }
+        else if (canMove)
+            background.color = new Color32(65, 108, 101, 255);
         else if (Room.IsVisited)
-        {
             background.color = visitedColor;
-        }
         else
-        {
             background.color = defaultColor;
-        }
     }
 
     private void OnClicked()

@@ -11,6 +11,7 @@ public class DungeonRoom
     public bool IsVisited { get; private set; }
 
     private readonly List<DungeonRoom> connectedRooms = new();
+    private readonly Dictionary<DungeonRoom, DungeonCorridor> corridors = new();
 
     public IReadOnlyList<DungeonRoom> ConnectedRooms => connectedRooms.AsReadOnly();
 
@@ -31,11 +32,22 @@ public class DungeonRoom
         if (room == null || room == this)
             return;
 
-        if (!connectedRooms.Contains(room))
-            connectedRooms.Add(room);
+        if (corridors.ContainsKey(room))
+            return;
 
-        if (!room.connectedRooms.Contains(this))
-            room.connectedRooms.Add(this);
+        DungeonCorridor corridor = new(this, room);
+
+        connectedRooms.Add(room);
+        room.connectedRooms.Add(this);
+
+        corridors.Add(room, corridor);
+        room.corridors.Add(this, corridor);
+    }
+
+    public bool TryGetCorridor(DungeonRoom room, out DungeonCorridor corridor)
+    {
+        corridor = null;
+        return room != null && corridors.TryGetValue(room, out corridor);
     }
 
     public void Discover()
