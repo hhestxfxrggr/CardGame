@@ -3970,6 +3970,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d37a9067bc65bc345bfefda0ef958ec2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonSystem
+  scoutingChance: 0.25
 --- !u!1 &1358290971
 GameObject:
   m_ObjectHideFlags: 0

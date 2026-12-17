@@ -12,13 +12,14 @@ public class DungeonMapUI : MonoBehaviour
     [SerializeField] private float roomSpacing = 120f;
 
     private readonly List<DungeonRoomUI> roomUIs = new();
-    private readonly Dictionary<DungeonCorridor, Button[]> corridorUIs = new();
+    private readonly List<(DungeonRoom From, DungeonRoom To, GameObject Line)> connectionLines = new();
 
     private DungeonFloor displayedFloor;
 
     private void OnEnable()
     {
         dungeonSystem.OnDungeonChanged += UpdateMapUI;
+
         UpdateMapUI();
     }
 
@@ -30,37 +31,10 @@ public class DungeonMapUI : MonoBehaviour
     private void CreateMapUI()
     {
         ClearMapUI();
+
         displayedFloor = dungeonSystem.CurrentFloor;
-
-        Vector2Int min = displayedFloor.EntranceRoom.Position;
-        Vector2Int max = min;
-
-        foreach (DungeonRoom room in displayedFloor.Rooms)
-        {
-            min = Vector2Int.Min(min, room.Position);
-            max = Vector2Int.Max(max, room.Position);
-        }
-
-        Vector2 center = ((Vector2)min + (Vector2)max) * 0.5f;
-        Vector2Int gridSize = max - min + Vector2Int.one;
-        Vector2 availableSize = roomsRoot.rect.size;
-
-        float spacing = Mathf.Min(roomSpacing, availableSize.x / gridSize.x, availableSize.y / gridSize.y);
-
-        if (spacing <= 0f)
-            spacing = roomSpacing;
-
-        foreach (DungeonRoom room in displayedFloor.Rooms)
-        {
-            foreach (DungeonRoom neighbor in room.ConnectedRooms)
-            {
-                room.TryGetCorridor(neighbor, out var corridor);
-
-                if (room == corridor.FirstRoom)
-                    CreateCorridorUI(corridor, center, spacing);
-            }
-        }
-
+        CreateConnectionLines();
+        
         foreach (var room in displayedFloor.Rooms)
         {
             DungeonRoomUI roomUI = Instantiate(roomUIPrefab, roomsRoot);
@@ -75,37 +49,62 @@ public class DungeonMapUI : MonoBehaviour
         }
     }
 
-    private void CreateCorridorUI(DungeonCorridor corridor, Vector2 center, float spacing)
+    private void CreateConnectionLines()
     {
-        var tiles = new Button[DungeonCorridor.TileCount];
-
-        Vector2 start = ((Vector2)corridor.FirstRoom.Position - center) * spacing;
-        Vector2 end = ((Vector2)corridor.LastRoom.Position - center) * spacing;
-
-        for (int i = 0; i < tiles.Length; i++)
+        foreach (DungeonRoom room in displayedFloor.Rooms)
         {
-            GameObject tile = new($"Corridor {corridor.FirstRoom.Id}-{corridor.LastRoom.Id} / {i + 1}", typeof(RectTransform), typeof(Image), typeof(Button));
+            foreach (DungeonRoom neighbor in room.ConnectedRooms)
+            {
+                if (room.Id >= neighbor.Id)
+                    continue;
 
-            tile.layer = roomsRoot.gameObject.layer;
+                GameObject line = new($"Connection {room.Id}-{neighbor.Id}", typeof(RectTransform), typeof(Image));
 
-            RectTransform rect = (RectTransform)tile.transform;
-            rect.SetParent(roomsRoot, false);
+                line.layer = roomsRoot.gameObject.layer;
+                line.transform.SetParent(roomsRoot, false);
 
-            float progress = Mathf.Lerp(0.29f, 0.71f, i / (float)(tiles.Length - 1));
-            rect.anchoredPosition = Vector2.Lerp(start, end, progress);
-            rect.sizeDelta = Vector2.one * (spacing * 0.115f);
+                Image image = line.GetComponent<Image>();
+                image.color = Color.blue;
+                image.raycastTarget = false;
 
-            Button button = tile.GetComponent<Button>();
-            button.targetGraphic = tile.GetComponent<Image>();
-            button.transition = Selectable.Transition.None;
-
-            int tileIndex = i;
-            button.onClick.AddListener(() => dungeonSystem.TryMoveCorridorTile(corridor, tileIndex));
-
-            tiles[i] = button;
+                connectionLines.Add((room, neighbor, line));
+            }
         }
+    }
 
-        corridorUIs.Add(corridor, tiles);
+    private void UpdateConnectionLines()
+    {
+        foreach (var connection in connectionLines)
+        {
+            bool fromDiscovered = connection.From.IsDiscovered;
+            bool toDiscovered = connection.To.IsDiscovered;
+
+            if (!fromDiscovered && !toDiscovered)
+            {
+                connection.Line.SetActive(false);
+                continue;
+            }
+
+            Vector2 start = (Vector2)connection.From.Position * roomSpacing;
+            Vector2 end = (Vector2)connection.To.Position * roomSpacing;
+            Vector2 middle = (start + end) * 0.5f;
+
+            if (!fromDiscovered)
+                start = middle;
+
+            if (!toDiscovered)
+                end = middle;
+
+            Vector2 direction = end - start;
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+
+            RectTransform rect = (RectTransform)connection.Line.transform;
+            rect.anchoredPosition = (start + end) * 0.5f;
+            rect.sizeDelta = new Vector2(direction.magnitude, 20f);
+            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+
+            connection.Line.SetActive(true);
+        }
     }
 
     private void UpdateMapUI()
@@ -114,40 +113,24 @@ public class DungeonMapUI : MonoBehaviour
             return;
 
         if (displayedFloor != dungeonSystem.CurrentFloor)
+        {
             CreateMapUI();
+        }
 
-        bool isInRoom = dungeonSystem.CurrentCorridor == null ||
-                         dungeonSystem.CorridorPosition == -1 ||
-                         dungeonSystem.CorridorPosition == DungeonCorridor.TileCount;
-
+        DungeonRoom currentRoom = dungeonSystem.CurrentRoom;
 
         foreach (var roomUI in roomUIs)
         {
             DungeonRoom room = roomUI.Room;
 
-            roomUI.UpdateRoom(isInRoom && room == dungeonSystem.CurrentRoom, dungeonSystem.CanMoveRoom(room));
+            bool isCurrent = room == currentRoom;
+
+            bool canMove = currentRoom.ConnectedRooms.Contains(room);
+
+            roomUI.UpdateRoom(isCurrent, canMove);
         }
 
-        foreach (var entry in corridorUIs)
-        {
-            DungeonCorridor corridor = entry.Key;
-            bool isActive = corridor == dungeonSystem.CurrentCorridor;
-
-            for (int i = 0; i < entry.Value.Length; i++)
-            {
-                Button tile = entry.Value[i];
-                tile.interactable = dungeonSystem.CanMoveCorridorTile(corridor, i);
-
-                if (isActive && i == dungeonSystem.CorridorPosition)
-                    tile.image.color = new Color32(245, 182, 92, 255);
-                else if (tile.interactable)
-                    tile.image.color = new Color32(105, 166, 157, 255);
-                else if (corridor.IsVisited(i))
-                    tile.image.color = new Color32(127, 111, 92, 255);
-                else
-                    tile.image.color = new Color32(68, 62, 58, 255);
-            }
-        }
+        UpdateConnectionLines();
     }
 
     private void OnRoomClicked(DungeonRoom room)
@@ -163,16 +146,13 @@ public class DungeonMapUI : MonoBehaviour
             Destroy(roomUI.gameObject);
         }
 
-        foreach (Button[] tiles in corridorUIs.Values)
+        foreach (var connection in connectionLines)
         {
-            foreach (Button tile in tiles)
-            {
-                tile.gameObject.SetActive(false);
-                Destroy(tile.gameObject);
-            }
+            connection.Line.SetActive(false);
+            Destroy(connection.Line);
         }
 
         roomUIs.Clear();
-        corridorUIs.Clear();
+        connectionLines.Clear();
     }
 }
