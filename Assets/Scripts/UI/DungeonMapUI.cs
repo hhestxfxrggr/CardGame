@@ -2,14 +2,20 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
-public class DungeonMapUI : MonoBehaviour
+public class DungeonMapUI : MonoBehaviour, IScrollHandler, IDragHandler
 {
     [SerializeField] private DungeonSystem dungeonSystem;
     [SerializeField] private RectTransform roomsRoot;
     [SerializeField] private DungeonRoomUI roomUIPrefab;
 
     [SerializeField] private float roomSpacing = 120f;
+
+    [Header("Zoom")]
+    [SerializeField] private float minZoom = 0.5f;
+    [SerializeField] private float maxZoom = 2f;
+    [SerializeField] private float zoomStep = 1.15f;
 
     private readonly List<DungeonRoomUI> roomUIs = new();
     private readonly List<(DungeonRoom From, DungeonRoom To, GameObject Line)> connectionLines = new();
@@ -34,7 +40,7 @@ public class DungeonMapUI : MonoBehaviour
 
         displayedFloor = dungeonSystem.CurrentFloor;
         CreateConnectionLines();
-        
+
         foreach (var room in displayedFloor.Rooms)
         {
             DungeonRoomUI roomUI = Instantiate(roomUIPrefab, roomsRoot);
@@ -154,5 +160,40 @@ public class DungeonMapUI : MonoBehaviour
 
         roomUIs.Clear();
         connectionLines.Clear();
+    }
+
+    public void OnScroll(PointerEventData eventData)
+    {
+        float scroll = eventData.scrollDelta.y;
+
+        if (scroll == 0f)
+            return;
+
+        float currentScale = roomsRoot.localScale.x;
+
+        float factor = scroll > 0f ? zoomStep : 1f / zoomStep;
+
+        float newScale = Mathf.Clamp(currentScale * factor, minZoom, maxZoom);
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(roomsRoot, eventData.position, eventData.enterEventCamera, out Vector2 mousePosition))
+            return;
+
+        roomsRoot.localScale = new Vector3(newScale, newScale, 1f);
+
+        roomsRoot.anchoredPosition += mousePosition * (currentScale - newScale);
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+
+        RectTransform viewport = (RectTransform)roomsRoot.parent;
+
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position, eventData.pressEventCamera, out Vector2 currentPosition)
+            && RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position - eventData.delta, eventData.pressEventCamera, out Vector2 previousPosition))
+        {
+            roomsRoot.anchoredPosition += currentPosition - previousPosition;
+        }
     }
 }
