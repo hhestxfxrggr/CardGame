@@ -50,7 +50,7 @@ public class RewardSystem : MonoBehaviour
             
             CurrentReward.ClearCards();
 
-            OnRewardChanged?.Invoke();
+            UpdateReward();
 
             return true;
         }
@@ -70,10 +70,7 @@ public class RewardSystem : MonoBehaviour
 
         CurrentReward.ClearGold();
 
-        OnRewardChanged?.Invoke();
-
-        Debug.Log($"»πµÊ«— ∞ÒµÂ: {amount}");
-        Debug.Log($"«ˆ¿Á ∫∏¿Ø ∞ÒµÂ: {goldSystem.CurrentGold}");
+        UpdateReward();
 
         return true;
     }
@@ -91,9 +88,7 @@ public class RewardSystem : MonoBehaviour
 
         CurrentReward.RemoveItem(item);
 
-        OnRewardChanged?.Invoke();
-
-        Debug.Log($"»πµÊ«— æ∆¿Ã≈€: {item.Name}, {count}");
+        UpdateReward();
 
         return true;
     }
@@ -111,11 +106,29 @@ public class RewardSystem : MonoBehaviour
 
         CurrentReward.RemoveSoul(soul);
 
-        OnRewardChanged?.Invoke();
-
-        Debug.Log($"»πµÊ«— æ∆¿Ã≈€: {soul.Name}");
+        UpdateReward();
 
         return true;
+    }
+    private void UpdateReward()
+    {
+        if (CurrentReward.IsEmpty)
+        {
+            FinishReward();
+            return;
+        }
+
+        OnRewardChanged?.Invoke();
+    }
+
+    public void FinishReward()
+    {
+        if (CurrentReward == null)
+            return;
+
+        CurrentReward = null;
+
+        OnRewardChanged?.Invoke();
     }
 }
 

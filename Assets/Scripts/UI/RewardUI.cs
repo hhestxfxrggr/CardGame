@@ -163,7 +163,11 @@ public class RewardUI : MonoBehaviour
         Reward reward = rewardSystem.CurrentReward;
 
         if (reward == null)
+        {
+            ClearRewardSlots();
+            rewardPanel.SetActive(false);
             return;
+        }
 
         UpdateRewardList(reward);
 

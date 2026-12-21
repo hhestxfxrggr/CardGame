@@ -29,11 +29,23 @@ public class MatchResultSystem : MonoBehaviour
 
         cardSystem.ClearCombatCards();
 
-        foreach (GameObject combatUI in combatUIObjects)
-        {
-            combatUI.SetActive(false);
-        }
+        SetCombatUIActive(false);
 
         OnVictory?.Invoke();
+    }
+
+    public void BeginMatch()
+    {
+        IsVictory = false;
+
+        SetCombatUIActive(true);
+    }
+
+    public void SetCombatUIActive(bool active)
+    {
+        foreach (GameObject combatUI in combatUIObjects)
+        {
+            combatUI.SetActive(active);
+        }
     }
 }

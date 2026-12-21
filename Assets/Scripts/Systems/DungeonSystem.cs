@@ -11,6 +11,8 @@ public class DungeonSystem : MonoBehaviour
 
     public event Action OnDungeonChanged;
     public event Action<int> OnDungeonTimeChanged;
+    public event Action<DungeonRoom> OnRoomEntered;
+    public bool IsMovementLocked { get; private set; }
 
     public void Setup(Dungeon dungeon, int floorNumber = 1)
     {
@@ -36,7 +38,7 @@ public class DungeonSystem : MonoBehaviour
 
     public bool TryMoveRoom(DungeonRoom targetRoom)
     {
-        if (CurrentRoom == null || targetRoom == null)
+        if (CurrentRoom == null || targetRoom == null || IsMovementLocked)
             return false;
 
         foreach (var room in CurrentRoom.ConnectedRooms)
@@ -45,12 +47,12 @@ public class DungeonSystem : MonoBehaviour
                 continue;
 
             CurrentRoom = targetRoom;
-
             CurrentRoom.Visit();
 
             AdvanceTime(1);
 
             OnDungeonChanged?.Invoke();
+            OnRoomEntered?.Invoke(CurrentRoom);
 
             return true;
         }
@@ -66,6 +68,11 @@ public class DungeonSystem : MonoBehaviour
         DungeonTime += amount;
 
         OnDungeonTimeChanged?.Invoke(DungeonTime);
+    }
+
+    public void SetMovementLocked(bool locked)
+    {
+        IsMovementLocked = locked;
     }
 }
 

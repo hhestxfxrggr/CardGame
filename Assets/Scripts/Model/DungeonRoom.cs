@@ -9,6 +9,7 @@ public class DungeonRoom
 
     public bool IsDiscovered { get; private set; }
     public bool IsVisited { get; private set; }
+    public bool IsCleared { get; private set; }
 
     private readonly List<DungeonRoom> connectedRooms = new();
 
@@ -53,5 +54,10 @@ public class DungeonRoom
         {
             room.Discover();
         }
+    }
+
+    public void MarkCleared()
+    {
+        IsCleared = true;
     }
 }
