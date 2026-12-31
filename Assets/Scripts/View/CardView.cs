@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using DG.Tweening;
 
 public class CardView : MonoBehaviour
 {
@@ -65,13 +66,17 @@ public class CardView : MonoBehaviour
         if (!Interaction.Instance.PlayerCanInteract())
             return;
 
+        Interaction.Instance.PlayerIsDragging = true;
+
         if (Card.RequiresManualTarget)
         {
-            ManualTargetingSystem.Instance.StartTargeting(transform.position);
+            wrapper.SetActive(false);
+            Vector3 pos = new Vector3(transform.position.x, -2, 0);
+            Transform hoverTransform = CardViewHoverSystem.Instance.ShowTargeting(Card, pos);
+            ManualTargetingSystem.Instance.StartTargeting(hoverTransform);
         }
         else
         {
-            Interaction.Instance.PlayerIsDragging = true;
             wrapper.SetActive(true);
             CardViewHoverSystem.Instance.Hide();
 
@@ -80,7 +85,6 @@ public class CardView : MonoBehaviour
 
             transform.rotation = Quaternion.Euler(0, 0, 0);
             transform.position = MouseUtil.GetMousePositionInWorldSpace(-1f);
-
         }
 
     }
@@ -99,12 +103,19 @@ public class CardView : MonoBehaviour
 
     private void OnMouseUp()
     {
-        if (!Interaction.Instance.PlayerCanInteract())
+        if (!Interaction.Instance.PlayerIsDragging)
             return;
+
+        bool canInteract = Interaction.Instance.PlayerCanInteract();
+        Interaction.Instance.PlayerIsDragging = false;
 
         if (Card.RequiresManualTarget)
         {
             EnemyView target = ManualTargetingSystem.Instance.EndTargeting(MouseUtil.GetMousePositionInWorldSpace(-1));
+
+            CardViewHoverSystem.Instance.Hide();
+            wrapper.SetActive(true);
+
             if (target != null && ManaSystem.Instance.HasEnuoghMana(Card.PlayMana))
             {
                 PlayCardGA playCardGA = new(Card, target);
@@ -113,7 +124,7 @@ public class CardView : MonoBehaviour
         }
         else
         {
-            if (ManaSystem.Instance.HasEnuoghMana(Card.PlayMana)
+            if (canInteract && ManaSystem.Instance.HasEnuoghMana(Card.PlayMana)
             && Physics.Raycast(transform.position, Vector3.forward, out RaycastHit hit, 10f, dropLayer))
             {
                 PlayCardGA playCardGA = new(Card);
@@ -125,7 +136,7 @@ public class CardView : MonoBehaviour
                 transform.rotation = dragStartRotation;
             }
 
-            Interaction.Instance.PlayerIsDragging = false;
+            //Interaction.Instance.PlayerIsDragging = false;
         }
 
 

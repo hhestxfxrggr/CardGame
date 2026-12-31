@@ -6,10 +6,10 @@ public class ManualTargetingSystem : Singleton<ManualTargetingSystem>
     [SerializeField] private LayerMask targetLayerMask;
 
 
-    public void StartTargeting(Vector3 startPos)
+    public void StartTargeting(Transform startPoint)
     {
         arrowView.gameObject.SetActive(true);
-        arrowView.SetupArrow(startPos);
+        arrowView.SetupArrow(startPoint);
     }
 
     public EnemyView EndTargeting(Vector3 endPos)
