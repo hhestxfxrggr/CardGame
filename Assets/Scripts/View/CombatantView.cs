@@ -13,6 +13,7 @@ public class CombatantView : MonoBehaviour
     public int CurrentHealth { get; private set; }
 
     private Dictionary<StatusEffectType, int> statusEffects = new();
+    private readonly Dictionary<StatType, int> baseStats = new();
 
     protected void SetupBase(int health, Sprite image)
     {
@@ -92,5 +93,15 @@ public class CombatantView : MonoBehaviour
         if (statusEffects.ContainsKey(type))
             return statusEffects[type];
         else return 0;
+    }
+
+    public int GetStat(StatType type)
+    {
+        return baseStats.TryGetValue(type, out int value) ? value : 0;
+    }
+
+    public void SetBaseStat(StatType type, int value)
+    {
+        baseStats[type] = value;
     }
 }
